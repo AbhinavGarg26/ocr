@@ -424,6 +424,23 @@ def extract_attributes(text: str) -> dict:
         match = re.search(r"\bRAM\s*:?\s*(\d{1,3})\s*GB\b", text, re.IGNORECASE)
         attributes["ram"] = f"{match.group(1)}GB" if match else None
 
+    # Boltt labels print a separate marketing model and GB+GB memory row.
+    if re.search(r"\b(?:BOLTT|BGMP5G)\b", text, re.IGNORECASE):
+        boltt_name = re.search(r"\bMODEL\s*[:.]\s*([A-Z][A-Z0-9-]{2,})\b", text, re.IGNORECASE)
+        if boltt_name:
+            attributes["model_name"] = boltt_name.group(1).title()
+        boltt_memory = re.search(r"\b(\d{1,2})\s*GB\s*\+\s*(\d{2,4})\s*GB\b", text, re.IGNORECASE)
+        if boltt_memory:
+            attributes["ram"] = f"{boltt_memory.group(1)}GB"
+            attributes["storage"] = f"{boltt_memory.group(2)}GB"
+        # This label's leading I is sometimes read as an opening parenthesis.
+        boltt_imei = re.search(r"(?:I|1|\()ME[!I1]\s*1\s*:\s*(\d{15})", text, re.IGNORECASE)
+        if boltt_imei and is_valid_imei(boltt_imei.group(1)):
+            attributes["imei1"] = boltt_imei.group(1)
+        boltt_display = re.search(r"\bSCREEN\s+SIZE\s*[-:]?\s*(\d{1,2}(?:\.\d+)?)\s*CM\b", text, re.IGNORECASE)
+        if boltt_display:
+            attributes["display"] = f"{boltt_display.group(1)} cm"
+
     if not attributes["color"]:
         # Example: "5G Sub-6 | 6.3\" | 256 GB | Pistachio"
         match = re.search(r"\|\s*\d{2,4}\s*(?:GB|TB)\*{0,2}\s*\|\s*([A-Za-z][A-Za-z -]+)", text, re.IGNORECASE)
